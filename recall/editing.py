@@ -69,7 +69,10 @@ def _atomic_write(p: Path, data: bytes) -> None:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         if p.exists():
-            os.chmod(tmp, p.stat().st_mode & 0o777)
+            try:
+                os.chmod(tmp, p.stat().st_mode & 0o777)
+            except OSError:
+                pass  # a drive without permissions (FAT/exFAT USB stick on Linux): there's no mode to keep
         os.replace(tmp, p)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

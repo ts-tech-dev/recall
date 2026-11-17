@@ -26,7 +26,7 @@ for pkg in ("rapidocr_onnxruntime", "fastembed", "pystray"):
     binaries += b
     hiddenimports += h
 
-icon = os.path.join(SPECPATH, "recall.ico")
+icon = os.path.join(SPECPATH, "recall.ico") if sys.platform in ("win32", "darwin") else ""  # Linux has no exe icon
 
 a = Analysis(
     [os.path.join(SPECPATH, "recall_app.py")],
@@ -44,6 +44,6 @@ exe = EXE(
     exclude_binaries=True,
     name="Recall",
     console=False,  # no console window (the tray icon has Quit); logs go to %LOCALAPPDATA%\Recall\recall.log
-    icon=icon if os.path.exists(icon) else None,
+    icon=icon if icon and os.path.exists(icon) else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Recall")

@@ -66,15 +66,44 @@ jobs:
           if ($r.results.Count -lt 1) { throw "search returned no results" }
           if (-not $s.index.semantic) { throw "smart search is off (bundled model not loaded offline): $($s.index.embed_error)" }
           Write-Host "Indexed $($s.index.docs) note(s); search OK; semantic=$($s.index.semantic)"
+      - name: Smoke test (portable)
+        shell: pwsh
+        run: |
+          # No RECALL_DATA_DIR / RECALL_NOTES_DIR: portable.txt must put the data and notes next to the app.
+          $env:RECALL_NO_WINDOW = "1"
+          $env:RECALL_KEY = "smoke-test-key-not-secret-0123456789"
+          $env:RECALL_PORT = "9998"  # 9999 may still be held by the test above
+          $key = @{ "X-Recall-Key" = $env:RECALL_KEY }
+          $p = Start-Process dist\portable\Recall\Recall.exe -PassThru
+          $ok = $false
+          foreach ($i in 1..90) {
+            Start-Sleep 2
+            try {
+              $s = Invoke-RestMethod http://127.0.0.1:9998/api/status -Headers $key
+              if ($s.index.docs -ge 1 -and -not $s.progress.running) { $ok = $true; break }
+            } catch {}
+          }
+          Stop-Process $p -Force
+          if (-not $ok) { throw "portable Recall.exe did not index its Notes folder" }
+          if (-not $s.portable) { throw "portable.txt was not picked up" }
+          if (-not (Test-Path dist\portable\Recall\data\indexes)) { throw "the index is not in the app's data folder" }
+          if (Test-Path "$env:LOCALAPPDATA\Recall\indexes") { throw "portable Recall wrote to %LOCALAPPDATA%" }
+          Write-Host "Portable: data in $($s.portable.data)"
       - uses: actions/upload-artifact@v4
         with:
           name: Recall-windows
           path: dist/Recall-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recall-portable-windows
+          path: dist/Recall-portable-windows.zip
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Recall-windows.zip
+          files: |
+            dist/Recall-windows.zip
+            dist/Recall-portable-windows.zip
           generate_release_notes: true
     permissions:
       contents: write

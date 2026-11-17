@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv-win/
+.venv-linux/
 build/
 dist/
 .env

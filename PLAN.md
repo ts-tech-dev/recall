@@ -52,4 +52,5 @@ shown with the passage.
 9. ✅ In-browser editing: conflict-checked atomic saves, version history, new notes, image paste/upload.
 10. ✅ Saving Ask results as notes, tag and date filters, PDF export (one note or a folder), templates, link check,
     renaming with link updates, quick switcher (Ctrl+K).
-11. Next: login for remote access.
+11. ✅ Portable version: `portable.txt` next to the app keeps all data beside it; notes folder saved relative (USB sticks).
+12. Next: login for remote access.

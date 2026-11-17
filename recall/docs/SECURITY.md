@@ -65,6 +65,12 @@ Trust boundaries:
 
 `RECALL_DATA_DIR` moves the data folder in all three cases.
 
+**Portable version** (`Recall-portable-windows.zip`, `Recall-portable-linux.tar.gz`). The same app with a
+`portable.txt` file next to it. Recall then keeps its data folder, log included, in `data` inside its own folder,
+and writes nothing to `%LOCALAPPDATA%` or the home folder. A notes folder on the same drive as the app is saved in
+`config.json` relative to the app folder, so it keeps working when a USB stick gets another drive letter.
+Everything else in this document applies, with `<data>` being `<app folder>\data`.
+
 ## 4. Network behavior
 
 ### 4.1 Inbound
@@ -184,7 +190,9 @@ the app once more.
 ### 7.1 The data folder
 
 `<data>` is `%LOCALAPPDATA%\Recall` for the Windows app, `~/.recall` from the command line and `/data` in
-Docker. `<key>` is the first 12 hex characters of the SHA-1 of the notes folder's full path.
+Docker, and `data` next to the app in the portable version. `<key>` is the first 12 hex characters of the SHA-1 of
+the notes folder's full path (in the portable version, of its path relative to the app folder when it's on the same
+drive).
 
 | Path | Contents | Sensitivity | Kept for |
 | --- | --- | --- | --- |
@@ -204,6 +212,9 @@ deleted. A file that Windows still has open is removed on a later start (`prune_
 attribute, so protection comes from `%LOCALAPPDATA%`, which by default only the user, SYSTEM and Administrators
 can open. On Linux and macOS the other files get the process's umask, typically `0644` for files and `0755` for
 folders, so other local accounts may be able to read the index. Make `~/.recall` `0700` on shared Unix machines.
+The portable version's data folder is protected only by the drive it's on: a USB stick formatted FAT32 or exFAT has
+no permissions at all (on Linux, Recall then skips setting the mode), and anyone holding the stick can read the
+index, the history and the access key.
 
 ### 7.2 The notes folder
 
@@ -259,13 +270,14 @@ access log is off. Only the browser history in §7.3 keeps them.
 | File watching | `watchdog` (`ReadDirectoryChangesW`) watches the notes folder, so changes made outside Recall are re-indexed within about 2 seconds. It can be switched off in Settings. |
 | Certificates | Not used offline. With `RECALL_ALLOW_DOWNLOADS=1`, model downloads trust the Windows certificate store, so company TLS-inspection proxies work. |
 | Hidden files | Recall's temporary files start with `.recall-`. Windows doesn't treat a leading dot as hidden, so if Recall stops mid-save one can stay visible. It's ignored by indexing and can be deleted. |
-| Removal | Quit from the tray. Delete the `Recall` folder, then `%LOCALAPPDATA%\Recall`, then clear site data and cookies for `http://localhost:9999` (or the port used) in the browser. Notes are untouched. |
+| Removal | Quit from the tray. Delete the `Recall` folder, then `%LOCALAPPDATA%\Recall` (the portable version has nothing there), then clear site data and cookies for `http://localhost:9999` (or the port used) in the browser. Notes are untouched. |
 
 ## 9. Environment variables
 
 | Variable | Effect |
 | --- | --- |
-| `RECALL_DATA_DIR` | Data folder |
+| `RECALL_DATA_DIR` | Data folder (also in the portable version) |
+| `RECALL_PORTABLE_DIR` | Run portable with this as the app folder (what `portable.txt` does for the app): data in `<dir>/data`, the notes folder saved relative to it |
 | `RECALL_NOTES_DIR` | Notes folder, used when none is set in Settings |
 | `RECALL_PORT` | Port. In the Windows app it overrides the setting and locks it. |
 | `RECALL_KEY` | Use this access key instead of the generated one (§5). Keep it secret, as you would a password. |
@@ -322,6 +334,7 @@ major version tag, not pinned to commit hashes.
 | Parser vulnerabilities | Crafted documents could exploit the parsing libraries (§10). | Keep Recall updated. Index only folders you trust. |
 | Index readable on Unix | Index files get the default umask (§7.1). | `chmod 700 ~/.recall` |
 | Sensitive copies outside the notes folder | The index, caches, version history and browser history hold copies of note content (§7). Data-loss-prevention or retention policies that cover the notes folder don't automatically cover these. | Include `%LOCALAPPDATA%\Recall` in those policies. Use disk encryption. |
+| Lost or shared USB stick (portable version) | The portable data folder holds the access key and copies of note content (§7.1) next to the app, with no permissions on FAT/exFAT drives. Each computer's browser keeps the key's cookie and recent questions for `localhost`. | Encrypt the stick (BitLocker To Go). Clear the browser's site data for `localhost` on computers you don't own. |
 | Unsigned executable, unlocked dependencies | See §8 and §10. | Sign the executable and pin dependencies in your own build. |
 
 ## 12. Recommended configuration for organizations

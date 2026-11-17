@@ -28,8 +28,48 @@ def model_dir() -> Path:
     return d
 
 
+def portable_dir() -> Path | None:
+    """The app's own folder when Recall runs portable, or None.
+
+    Set (as RECALL_PORTABLE_DIR) by the desktop launcher when a `portable.txt` file sits next to the app. Recall then
+    keeps all its data in `<app>/data` and saves the notes folder relative to the app, so it can run from a USB
+    stick that gets a different drive letter on each computer."""
+    v = os.environ.get("RECALL_PORTABLE_DIR")
+    return Path(v).expanduser().resolve() if v else None
+
+
+def to_portable(path: str) -> str:
+    """`path` relative to the portable app folder when it's on the same drive (else unchanged)."""
+    base = portable_dir()
+    if not base or not path:
+        return path
+    try:
+        return os.path.relpath(Path(path).expanduser().resolve(), base)
+    except ValueError:  # another drive (Windows): only an absolute path can name it
+        return path
+
+
+def from_portable(path: str) -> str:
+    """The absolute path of a notes folder saved by `to_portable`."""
+    base = portable_dir()
+    if base and path and not Path(path).expanduser().is_absolute():
+        return str((base / path).resolve())
+    return path
+
+
+def private(p: Path) -> None:
+    """Make a file readable by its owner only. Drives that have no permissions (a FAT/exFAT USB stick on Linux)
+    refuse chmod; in portable mode that's expected, and the stick itself is what has to be kept safe."""
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        if not portable_dir():
+            raise
+
+
 def data_dir() -> Path:
-    d = Path(os.environ.get("RECALL_DATA_DIR", Path.home() / ".recall")).expanduser()
+    default = portable_dir() / "data" if portable_dir() else Path.home() / ".recall"
+    d = Path(os.environ.get("RECALL_DATA_DIR", default)).expanduser()
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -68,16 +108,20 @@ def load_settings() -> Settings:
         for k, v in raw.items():
             if k in names:
                 setattr(s, k, v)
+    s.notes_dir = from_portable(s.notes_dir)
     if not s.notes_dir and os.environ.get("RECALL_NOTES_DIR"):
         s.notes_dir = os.environ["RECALL_NOTES_DIR"]
+    base = portable_dir()
+    if not s.notes_dir and base and (base / "Notes").is_dir():
+        s.notes_dir = str(base / "Notes")  # the portable zip comes with a Notes folder beside the app
     return s
 
 
 def save_settings(s: Settings) -> None:
     p = config_path()
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(asdict(s), indent=2))
-    os.chmod(tmp, 0o600)
+    tmp.write_text(json.dumps({**asdict(s), "notes_dir": to_portable(s.notes_dir)}, indent=2))
+    private(tmp)
     tmp.replace(p)
 
 

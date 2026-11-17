@@ -29,6 +29,11 @@ export function openSettings() {
     ? "Set by the RECALL_PORT environment variable."
     : `Recall runs at http://localhost:${app.port}/. Changing the port restarts Recall there. ` +
       "Recent questions, the theme and other browser-saved choices are kept per address.";
+  const portable = state.status?.portable;
+  $("#portable-hint").hidden = !portable;
+  $("#portable-hint").textContent = !portable ? "" :
+    `Portable: settings, the index and history are kept in ${portable.data}. A notes folder on the same drive as ` +
+    "Recall is saved relative to it, so it still works when the drive has another letter on another computer.";
   $("#settings-error").textContent = "";
   $("#settings").showModal();
 }

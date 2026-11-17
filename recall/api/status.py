@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import __version__
-from ..config import apply_update, save_settings
+from ..config import apply_update, data_dir, portable_dir, save_settings
 from ..embeddings import available as embeddings_available
 from ..images import ocr_available
 from ..rerank import available as rerank_available
@@ -28,6 +28,8 @@ def status(request: Request, state: State = Depends(get_state)):
         "features": {"semantic": embeddings_available(), "ocr": ocr_available(), "rerank": rerank_available()},
         "type_groups": TYPE_GROUPS,
         "app": app_info(request),  # port and controls, when running as the desktop app
+        # Portable (run from a folder or USB stick): where it keeps its data
+        "portable": {"dir": str(portable_dir()), "data": str(data_dir())} if portable_dir() else None,
     }
 
 

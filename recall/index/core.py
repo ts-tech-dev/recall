@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .. import __version__
+from ..config import to_portable
 from ..embeddings import Embedder
 from ..extractors import IMAGE_EXTS, NOTE_TYPES, Context, ExtractedDoc, extract
 from ..extractors.cache import ExtractCache
@@ -27,7 +28,8 @@ _INDEX_FILE_RE = re.compile(r"([0-9a-f]{12})(\.db(-wal|-shm|-journal)?|_images|_
 
 
 def _key(root: Path) -> str:
-    return hashlib.sha1(str(Path(root).resolve()).encode()).hexdigest()[:12]
+    # Portable: the path relative to the app, so the index is kept when a USB stick gets another drive letter.
+    return hashlib.sha1(to_portable(str(Path(root).resolve())).encode()).hexdigest()[:12]
 
 
 def prune_other_indexes(data_dir: Path, root: Path) -> None:

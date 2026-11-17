@@ -138,6 +138,7 @@ def data(tmp_path, monkeypatch) -> Path:
     # share downloaded models across test runs instead of re-downloading per temp dir
     monkeypatch.setenv("RECALL_MODEL_DIR", str(Path.home() / ".cache" / "recall-test-models"))
     monkeypatch.delenv("RECALL_NOTES_DIR", raising=False)
+    monkeypatch.delenv("RECALL_PORTABLE_DIR", raising=False)
     return d
 
 

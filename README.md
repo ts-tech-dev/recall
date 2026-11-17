@@ -69,6 +69,20 @@ Settings only offers the models Recall came with. To use another one, add it wit
 To let Recall download models it doesn't have (the old behavior), set `RECALL_ALLOW_DOWNLOADS=1`. It then uses
 the certificates Windows trusts and `HTTPS_PROXY`, so it works behind company proxies.
 
+## Portable version
+
+To carry Recall on a USB stick, or run it on a computer where you can't install anything, use the portable
+version: `Recall-portable-windows.zip` (made by `build-windows.ps1` next to the other zip) or
+`Recall-portable-linux.tar.gz` (made by `bash packaging/build-linux.sh`). Unpack it anywhere and start
+`Recall.exe` (on Linux, `Recall/Recall`). It is the same app with a `portable.txt` file beside it, which makes Recall
+keep its settings, access key, index, caches, history and log in the `data` folder next to it, and nothing on the
+computer. The `Notes` folder next to it is used as the notes folder unless you pick another one in Settings. A notes
+folder on the same drive as Recall is remembered relative to it, so it still works, index included, when the stick
+gets another drive letter. Each computer's browser still keeps a cookie with the key, recent questions and the
+theme. Delete `portable.txt` to make it a normal install. `RECALL_PORTABLE_DIR=<folder>` does the same from source.
+The Linux build runs on distributions with the same or a newer glibc than the machine it was built on.
+The data on the stick is as sensitive as the notes, so encrypt the stick (BitLocker To Go, for example).
+
 ## Features
 
 - **Ask**: type a question and get the passages from your notes that answer it best, as *Key passages*
@@ -238,6 +252,7 @@ The fixtures generate a sample notes folder covering every file type, with image
 | `test_graph.py` | Links and backlinks, updates after edits, dangling links, graph nodes and edges, similarity edges |
 | `test_access.py` | Access key: made once and private, required everywhere but `/static` and `/healthz`, cookie flow; the page's CSP |
 | `test_desktop.py` | App port setting, moving to another port, shutting down, the API for both |
+| `test_portable.py` | Portable mode: data next to the app, notes folder saved relative and found after a drive-letter change, index kept, drives without permissions |
 | `test_editing.py` | Save, conflict and force, versions, unsafe paths, new notes, moves and link updates, folders, image uploads, timestamp precision, API flow |
 
 See `PLAN.md` for the design and roadmap.

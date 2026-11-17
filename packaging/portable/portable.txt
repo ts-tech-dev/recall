@@ -1,0 +1,11 @@
+This copy of Recall is portable.
+
+Because this file is here, Recall keeps everything it stores (settings, its access key, the search index,
+caches, version history and its log) in the "data" folder next to it, and nothing on the computer it runs on.
+Your notes can go in the "Notes" folder, or any other folder you pick in Settings. A notes folder on the same
+drive as Recall is remembered relative to it, so it still works when a USB stick gets another drive letter.
+
+Your browser still keeps its own small things for Recall on each computer (a cookie with the access key, your
+recent questions and the theme). Clear the site data for http://localhost:9999 there to remove them.
+
+Delete this file to make Recall store its data in the usual place for this computer instead.

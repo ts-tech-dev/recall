@@ -19,7 +19,7 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 
-from .config import data_dir
+from .config import data_dir, private
 
 HEADER = "x-recall-key"
 QUERY = "key"
@@ -49,7 +49,7 @@ def _key_for(env_key: str, path: str) -> str:
     try:
         with os.fdopen(fd, "w", encoding="ascii") as f:
             f.write(k + "\n")
-        os.chmod(tmp, 0o600)  # Windows: the folder's permissions (%LOCALAPPDATA%) are what protect it
+        private(tmp)  # Windows: the folder's permissions (%LOCALAPPDATA%) are what protect it
         os.replace(tmp, p)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

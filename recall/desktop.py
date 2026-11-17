@@ -21,7 +21,24 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 9999  # a stable port keeps the browser's saved questions (they are per-origin)
 
 
+PORTABLE_MARKER = "portable.txt"  # next to the app: keep everything in the app's folder (see config.portable_dir)
+
+
+def _app_dir() -> Path:
+    """The folder the app runs from: the one holding Recall.exe, or the project folder when run from source."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+def _detect_portable() -> None:
+    if not os.environ.get("RECALL_PORTABLE_DIR") and (_app_dir() / PORTABLE_MARKER).is_file():
+        os.environ["RECALL_PORTABLE_DIR"] = str(_app_dir())
+
+
 def _default_data_dir() -> Path:
+    if os.environ.get("RECALL_PORTABLE_DIR"):
+        return Path(os.environ["RECALL_PORTABLE_DIR"]) / "data"
     if sys.platform == "win32":
         return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Recall"
     return Path.home() / ".recall"
@@ -208,6 +225,7 @@ def _run_tray(launcher: Launcher) -> bool:
 
 
 def main() -> None:
+    _detect_portable()
     data = Path(os.environ.setdefault("RECALL_DATA_DIR", str(_default_data_dir())))
     data.mkdir(parents=True, exist_ok=True)
     _redirect_output(data)
