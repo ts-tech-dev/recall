@@ -7,6 +7,7 @@ import urllib.request
 import pytest
 from fastapi.testclient import TestClient
 
+from recall import __version__, desktop
 from recall.app import create_app
 from recall.config import load_settings
 from recall.desktop import Launcher
@@ -115,3 +116,35 @@ def test_log_is_trimmed_when_too_big(tmp_path, monkeypatch):
     small.write_text("hello\n")
     desktop._trim_log(small)
     assert small.read_text() == "hello\n"
+
+
+@pytest.mark.parametrize("portable, with_key, without_key, stops, use, asked", [
+    (False, {"version": __version__}, None, True, True, False),  # this one, started twice
+    (False, None, None, True, False, False),  # another copy (its key differs): left alone
+    (False, {"version": "0.1"}, None, True, False, True),  # an older version on the same data: replaced
+    (False, {"version": "0.1"}, None, False, True, True),  # … that can't be stopped (command line): opened
+    (True, {"version": "0.1"}, {"version": "0.1"}, True, False, False),  # from before keys: not the portable one's data
+])
+def test_another_recall_is_running(data, monkeypatch, portable, with_key, without_key, stops, use, asked):
+    shut = []
+
+    def ask(port, path, key="", post=False):
+        if path == "/api/app/shutdown":
+            shut.append(port)
+            return {"ok": True} if stops else None
+        return with_key if key else without_key
+
+    monkeypatch.setattr(desktop, "_ask", ask)
+    monkeypatch.setattr(desktop, "port_free", lambda port: True)
+    if portable:
+        monkeypatch.setenv("RECALL_PORTABLE_DIR", str(data))
+    assert desktop._use_running(9999) is use
+    assert bool(shut) is asked
+
+
+def test_next_port_when_taken():
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        assert port < desktop._free_port(port) <= port + 10 or port > 65000

@@ -79,6 +79,43 @@ def _running_recall(port: int) -> bool:
         return False
 
 
+def _ask(port: int, path: str, key: str = "", post: bool = False) -> dict | None:
+    """Call the API of the Recall running on `port`; None if it refuses (another copy's key) or doesn't answer."""
+    req = urllib.request.Request(f"http://{HOST}:{port}{path}", method="POST" if post else "GET",
+                                 headers={"X-Recall": "1", **({"X-Recall-Key": key} if key else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        return None
+
+
+def _use_running(port: int) -> bool:
+    """Whether the Recall already running on `port` is this one, so it only has to be opened.
+
+    Another copy (say, an installed Recall while this is the portable one) has its own notes, settings and key: it is
+    left alone, and this one starts next to it. An older version working on this same data is shut down first, so
+    that starting a new version doesn't just show the old one.
+    """
+    from . import __version__
+    from .access import access_key
+
+    status = _ask(port, "/api/status", access_key())
+    if status is None:
+        return False
+    # Before 0.13 there was no key, so an answer doesn't prove it's the same data. A portable copy's never is.
+    if os.environ.get("RECALL_PORTABLE_DIR") and _ask(port, "/api/status") is not None:
+        return False
+    if status.get("version") == __version__:
+        return True
+    if _ask(port, "/api/app/shutdown", access_key(), post=True) is None:
+        return True  # started from the command line: not ours to stop
+    deadline = time.monotonic() + 20
+    while not port_free(port) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    return False
+
+
 def _probe(port: int) -> int | None:
     """Bind `port` (0 = any) the way uvicorn will and return it, or None if another program holds it."""
     with socket.socket() as s:
@@ -98,7 +135,8 @@ def port_free(port: int) -> bool:
 
 
 def _free_port(preferred: int) -> int:
-    port = _probe(preferred) or _probe(0)
+    """`preferred`, or one of the next few (the same one each time, so bookmarks keep working), or any."""
+    port = next((p for p in range(preferred, min(preferred + 10, 65535) + 1) if _probe(p)), None) or _probe(0)
     if port is None:
         raise RuntimeError("no free port")
     return port
@@ -234,12 +272,16 @@ def main() -> None:
 
     preferred = int(os.environ.get("RECALL_PORT") or load_settings().port or DEFAULT_PORT)
 
-    # Already running (e.g. launched twice): just open it.
-    if _running_recall(preferred):
-        from .access import open_url
+    # Already running (e.g. launched twice): just open it. It may have started on one of the ports after the preferred
+    # one, next to another copy, so those are looked at too.
+    for port in range(preferred, min(preferred + 10, 65535) + 1):
+        if port_free(port) or not _running_recall(port):  # free ports first: on Windows a refused connection is slow
+            continue
+        if _use_running(port):
+            from .access import open_url
 
-        _open_browser(open_url(f"http://localhost:{preferred}/"))
-        return
+            _open_browser(open_url(f"http://localhost:{port}/"))
+            return
 
     from .app import create_app
 

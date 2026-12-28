@@ -13,6 +13,7 @@ export function openSettings() {
   const f = $("#settings-form"), s = state.status?.settings || {};
   for (const k of TEXT_SETTINGS) f.elements[k].value = s[k] ?? "";
   for (const k of BOOL_SETTINGS) f.elements[k].checked = !!s[k];
+  $("#app-version").textContent = state.status?.version ? "Recall " + state.status.version : "";
   const feat = state.status?.features || {}, ix = state.status?.index;
   $("#feature-hint").textContent = [
     feat.semantic === false && "Smart search needs the fastembed package (pip install fastembed).",

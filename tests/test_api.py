@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import keyed
 
+from recall import __version__
 from recall.app import create_app
 
 H = {"X-Recall": "1"}
@@ -52,8 +53,11 @@ def test_ui_served(client):
             base = url.rsplit("/", 1)[0]
             for imp in re.findall(r'^import .* from "(\.{1,2}/[^"]+)";', res.text, re.M):
                 pending.append(posixpath.normpath(f"{base}/{imp}"))
-    assert "/static/js/main.js" in seen and "/static/js/md/enhance.js" in seen and "/static/js/export.js" in seen
-    assert client.get("/static/css/print.css").status_code == 200  # loaded by the PDF export's page
+    base = f"/static/v{__version__}"  # an address per version, so files kept from an older one aren't used
+    assert {f"{base}/js/main.js", f"{base}/js/md/enhance.js", f"{base}/js/export.js"} <= seen
+    assert all(url.startswith(base) for url in seen)
+    assert client.get(f"{base}/js/main.js").headers["cache-control"] == "no-cache"
+    assert client.get(f"{base}/css/print.css").status_code == 200  # loaded by the PDF export's page
 
 
 def test_status_without_notes(client):

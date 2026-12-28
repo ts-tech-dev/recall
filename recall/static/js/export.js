@@ -10,8 +10,8 @@ import { state } from "./state.js";
 import { renderMarkdown } from "./markdown.js";
 import { projectSummary, renderTaskNote } from "./tasknote.js";
 
-const STYLES = ["/static/vendor/katex/katex.min.css", "/static/vendor/hljs-github.min.css",
-  "/static/css/markdown.css", "/static/css/tasks.css", "/static/css/print.css"];
+const STYLES = ["vendor/katex/katex.min.css", "vendor/hljs-github.min.css", "css/markdown.css", "css/tasks.css", "css/print.css"]
+  .map(f => new URL("../" + f, import.meta.url).href);
 const PAGE_WIDTH = 680;  // px, about the width of the text on an A4 or Letter page, for drawing diagrams
 // Files whose preview is rendered Markdown (PDFs are PDFs already; plain text and images aren't notes to print).
 export const EXPORTABLE = new Set([".md", ".markdown", ".docx", ".pptx", ".xlsx", ".csv", ".html", ".htm"]);

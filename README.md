@@ -56,7 +56,8 @@ change the port later in Settings (*App*). Recall then restarts at the new addre
 Questions, the theme and other choices saved in the browser are kept per address. The **⏻** button in the top bar
 (or *Shut down Recall* in Settings) closes the app. A tray icon (bottom-right, near the clock) has *Open Recall* and
 *Quit*. Starting `Recall.exe` again while it is running just opens the browser. If the port is taken when Recall
-starts, it picks a free one. The `RECALL_PORT` environment variable overrides the setting. Data is stored
+starts, it uses the next free one, so two copies (an installed one and a portable one, say) can run side by side. Starting
+a newer version while an older one is running on the same data shuts the older one down first. *Settings* shows which version is open. The `RECALL_PORT` environment variable overrides the setting. Data is stored
 in `%LOCALAPPDATA%\Recall`, and logs go to `recall.log` there (cut back to its last 200 KB at start-up once it passes 1 MB).
 When you switch to another notes folder, the old folder's index, caches and history are deleted. Set the notes folder in **Settings**, for example `C:\Users\you\Notes`.
 To run the same launcher from source on any OS, use `python -m recall.desktop`.

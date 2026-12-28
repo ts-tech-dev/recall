@@ -25,6 +25,18 @@ ALLOWED_HOSTS = {"localhost", "127.0.0.1", "[::1]", "testserver"} | {
 }
 
 
+ASSETS = f"/static/v{__version__}"
+
+
+class RevalidatedFiles(StaticFiles):
+    """Static files the browser may keep, but must check are still current (without this it guesses for how long)."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def page_csp(remote_images: bool) -> str:
     """The app page's Content-Security-Policy: everything comes from Recall itself.
 
@@ -106,7 +118,10 @@ def create_app(auto_index: bool = True) -> FastAPI:
 
     @app.get("/")
     def index_page():
-        return FileResponse(STATIC / "index.html", headers={
+        # The page loads its files from an address with the version in it, so a browser that kept an older version's
+        # files can't mix them with this one's. (The scripts load each other by relative paths, so they follow.)
+        html = (STATIC / "index.html").read_text(encoding="utf-8").replace('"/static/', f'"{ASSETS}/')
+        return HTMLResponse(html, headers={
             "Content-Security-Policy": page_csp(state.settings.remote_images), "Cache-Control": "no-store"})
 
     @app.get("/healthz")
@@ -114,7 +129,9 @@ def create_app(auto_index: bool = True) -> FastAPI:
         """Open without the key: tells the launcher and Docker's health check that Recall is up, nothing more."""
         return {"app": "recall", "ok": True}
 
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    files = RevalidatedFiles(directory=STATIC)
+    app.mount(ASSETS, files, name="assets")
+    app.mount("/static", files, name="static")
 
     if auto_index:
         state.reindex_async()

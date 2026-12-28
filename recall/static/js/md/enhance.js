@@ -124,7 +124,7 @@ let mermaidReady = null;
 function loadMermaid() {
   mermaidReady ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = "/static/vendor/mermaid.min.js";  // large, so only loaded when a note has a diagram
+    s.src = new URL("../../vendor/mermaid.min.js", import.meta.url);  // large, so only loaded when a note has a diagram
     s.onload = () => {
       resolve(window.mermaid);
     };

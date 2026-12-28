@@ -9,7 +9,7 @@ import { normalizeLists } from "./md/lists.js";
 import { callouts, codeBlocks, headingIds, imageSizes, links, tags } from "./md/enhance.js";
 import { enableTasks } from "./tasks.js";
 
-const emoji = await fetch("/static/vendor/emoji.json").then(r => r.json()).catch(() => ({}));
+const emoji = await fetch(new URL("../vendor/emoji.json", import.meta.url)).then(r => r.json()).catch(() => ({}));
 
 /**
  * marked asks every block extension where it could start before each paragraph, passing the whole rest of the
