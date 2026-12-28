@@ -8,6 +8,7 @@ import { renderGraph } from "./graph.js";
 import { moveCurrentDoc, renameCurrentDoc } from "./files.js";
 import { setScope } from "./ask.js";
 import { setTask } from "./tasks.js";
+import { hideTaskBar, renderTaskNote, showTaskBar, taskMenu, tick } from "./tasknote.js";
 import { markActive, revealFolder, sideSearch } from "./tree.js";
 import { exportFolder, exportPdf } from "./export.js";
 import { rememberRecent } from "./switcher.js";
@@ -39,8 +40,14 @@ export async function openDoc(path, anchor = "", { pushHash = true, force = fals
     // PDFs open in the browser's viewer; their extracted text is only fetched for "Text view".
     const textless = /\.pdf$/i.test(path) ? "&text=false" : "";
     try { d = await api("/api/doc?path=" + encodeURIComponent(path) + textless); }
-    catch (e) { $("#doc-content").innerHTML = `<p class="error">${esc(e.message)}</p>`; $("#toc").innerHTML = ""; updateOutline(); return; }
+    catch (e) { state.docMtime = null; hideTaskBar(); $("#doc-content").innerHTML = `<p class="error">${esc(e.message)}</p>`; $("#toc").innerHTML = ""; updateOutline(); return; }
     if (state.currentDoc !== path) return;  // user clicked elsewhere meanwhile
+    // Our own save of a task note, re-indexed: already shown. Drawing it again would close the open task menu.
+    if (d.task_note && keepScroll !== null && d.mtime_ns === state.docMtime) {
+      $("#doc-title").textContent = d.title;
+      loadRelated(path);
+      return;
+    }
     renderDoc(d);
   }
   if (anchor) scrollToAnchor(anchor);
@@ -68,6 +75,7 @@ export function renderDoc(d) {
   $("#doc-edit").hidden = !d.editable;
   $("#doc-pdf-group").hidden = d.kind !== "markdown";
   loadRelated(d.path);
+  hideTaskBar(d.task_note ? d.path : null);
   c.className = "md";
   if (d.kind === "image") {
     c.innerHTML = `<img class="solo" src="${esc(d.raw_url)}" alt="${esc(d.name)}">`;
@@ -87,11 +95,54 @@ export function renderDoc(d) {
     };
     toggle.onclick = () => (c.querySelector("iframe") ? showText() : showPdf());
     showPdf();
+  } else if (d.task_note && d.editable) {
+    const edit = (change, opts) => editTaskNote(d.path, change, opts);
+    renderTaskNote(c, d.markdown, d.task_note, { path: d.path,
+      onTask: (i, checked, count) => tick(edit, d.task_note, i, checked, count),
+      onMenu: (button, note, i) => taskMenu(button, note, i, edit) });
+    showTaskBar(d, edit);
   } else {
     const onTask = d.editable && d.kind === "markdown" ? (i, checked, count) => saveTask(d.path, i, checked, count) : null;
     renderMarkdown(c, d.markdown, { onTask });
   }
   buildToc();
+}
+
+/**
+ * Change a to-do list or project: `change(source)` returns the new source (null: it couldn't). Changes are made one
+ * at a time. Those that depend on what is shown (`shown`: task numbers) are refused if the note is different now.
+ */
+let editing = null;
+async function editTaskNote(path, change, { shown = true } = {}) {
+  if (editing && shown) return false;
+  while (editing) await editing;
+  editing = saveTaskNote(path, change, shown).catch(e => { toast(e.message, 4000); return false; });
+  const ok = await editing;
+  editing = null;
+  return ok;
+}
+
+async function saveTaskNote(path, change, shown) {
+  const reload = () => state.currentDoc === path && !state.editing
+    ? openDoc(path, "", { force: true, keepScroll: $(".main").scrollTop }) : null;
+  const src = await api("/api/source?path=" + encodeURIComponent(path));
+  if (shown && src.mtime_ns !== state.docMtime) {
+    toast("The note changed on disk. It has been reloaded; try again.", 4000);
+    await reload();
+    return false;
+  }
+  const content = change(src.content);
+  if (content === null) { toast("Couldn't match this to a line in the file. Use Edit to change it.", 4000); return false; }
+  const r = await fetch("/api/source", { method: "PUT", headers: H,
+    body: JSON.stringify({ path, content, base_mtime_ns: src.mtime_ns }) });
+  if (!r.ok) {
+    toast(r.status === 409 ? "The note changed on disk. It has been reloaded; try again."
+      : (await r.json().catch(() => ({}))).detail || r.statusText, 4000);
+    if (r.status === 409) await reload();
+    return false;
+  }
+  await reload();
+  return true;
 }
 
 /** A checkbox in the preview was clicked: write the change to the note (conflict-checked). */
@@ -137,6 +188,7 @@ export function scrollToAnchor(anchor, tries = 0) {
   }
   const el = document.getElementById(anchor.startsWith("h-") ? anchor : "h-" + anchor);
   if (!el) { if (tries < 5) setTimeout(() => scrollToAnchor(anchor, tries + 1), 120); return; }
+  for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;  // a folded archive
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600);
 }

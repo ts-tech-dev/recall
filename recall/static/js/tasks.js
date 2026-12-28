@@ -3,11 +3,11 @@
 // Rendered checkboxes are matched to source lines by position (the Nth checkbox is the Nth task line).
 // If the counts differ (e.g. a task inside raw HTML), nothing is changed and the caller says so.
 
-const FRONTMATTER = /^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*\n/;
-const FENCE = /^[ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?(`{3,}|~{3,})/;
+export const FRONTMATTER = /^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*\n/;
+export const FENCE = /^[ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?(`{3,}|~{3,})/;
 // Optional blockquote markers, an optional list marker, then [ ] / [x] / [X] and a space.
 // The bare form (no list marker) matches the bareTask extension in md/extensions.js.
-const TASK = /^([ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[)([ xX])(?=\][ \t]+\S)/;
+export const TASK = /^([ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[)([ xX])(?=\][ \t]+\S)/;
 
 /** Offsets of the character inside each task's brackets, in document order. */
 export function taskOffsets(src) {

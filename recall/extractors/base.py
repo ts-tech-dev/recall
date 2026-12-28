@@ -34,6 +34,8 @@ class ExtractedDoc:
     markdown: str
     kind: str = "markdown"  # how the previewer should render `markdown`: markdown | text
     tags: list[str] = field(default_factory=list)
+    task_note: str | None = None  # "todo" | "project": a note whose finished tasks are archived (js/tasklist.js)
+    props: dict[str, str] = field(default_factory=dict)  # a project's status and target date
 
 
 @dataclass

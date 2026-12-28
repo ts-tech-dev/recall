@@ -8,7 +8,8 @@
 //   graph.js     Graph view                                     theme.js   Auto / Light / Grey / Dark
 //   appctl.js    Windows app: port and shut down                export.js  Export PDF (print layout)
 //   templates.js new notes from templates                       linkcheck.js  broken links, unlinked notes
-//   switcher.js  quick switcher (Ctrl+K)
+//   switcher.js  quick switcher (Ctrl+K)                        tasks.js  task checkboxes
+//   tasklist.js  to-do lists and projects: the text             tasknote.js  … and how they look and are used
 
 import { state } from "./state.js";
 import { bindAsk, renderHistory, renderTypeChips } from "./ask.js";

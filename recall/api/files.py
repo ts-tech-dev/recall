@@ -86,7 +86,8 @@ def doc(path: str, text: bool = True, idx: Index = Depends(get_index)):
     except Exception as e:
         raise HTTPException(422, f"Could not read {p.name}: {e}")
     kind = "pdf" if ext == ".pdf" else d.kind
-    return {**base, "kind": kind, "title": d.title, "markdown": d.markdown, "tags": d.tags}
+    return {**base, "kind": kind, "title": d.title, "markdown": d.markdown, "tags": d.tags,
+            "task_note": d.task_note, "props": d.props}
 
 
 @router.get("/file")

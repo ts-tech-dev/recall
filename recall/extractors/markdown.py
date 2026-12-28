@@ -128,6 +128,15 @@ def parse_frontmatter(md: str) -> tuple[dict, str]:
     return meta, md[m.end() :]
 
 
+def task_note(meta: dict) -> tuple[str | None, dict[str, str]]:
+    """What `recall: todo` / `recall: project` in the front matter makes of a note, and a project's status and target."""
+    kind = meta.get("recall")
+    kind = kind.lower().replace("to-do", "todo") if isinstance(kind, str) else None
+    if kind not in ("todo", "project"):
+        return None, {}
+    return kind, {k: meta[k] for k in ("status", "target") if isinstance(meta.get(k), str)}
+
+
 def extract_markdown(path: Path, ctx: Context) -> ExtractedDoc:
     raw = path.read_text(encoding="utf-8", errors="replace")
     meta, body = parse_frontmatter(raw)
@@ -139,7 +148,9 @@ def extract_markdown(path: Path, ctx: Context) -> ExtractedDoc:
     if not title:
         h1 = re.search(r"^#\s+(.+?)\s*#*\s*$", body, re.M)
         title = re.sub(r"\s*\{#[\w-]+\}$", "", h1.group(1)) if h1 else path.stem
-    return ExtractedDoc(title=str(title), markdown=rewrite_markdown_links(body, ctx, path), tags=tags)
+    kind, props = task_note(meta)
+    return ExtractedDoc(title=str(title), markdown=rewrite_markdown_links(body, ctx, path), tags=tags,
+                        task_note=kind, props=props)
 
 
 def extract_text(path: Path, ctx: Context) -> ExtractedDoc:

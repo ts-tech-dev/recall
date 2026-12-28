@@ -8,9 +8,10 @@
 import { $, $$, api, esc, folderLabel, toast } from "./util.js";
 import { state } from "./state.js";
 import { renderMarkdown } from "./markdown.js";
+import { projectSummary, renderTaskNote } from "./tasknote.js";
 
 const STYLES = ["/static/vendor/katex/katex.min.css", "/static/vendor/hljs-github.min.css",
-  "/static/css/markdown.css", "/static/css/print.css"];
+  "/static/css/markdown.css", "/static/css/tasks.css", "/static/css/print.css"];
 const PAGE_WIDTH = 680;  // px, about the width of the text on an A4 or Letter page, for drawing diagrams
 // Files whose preview is rendered Markdown (PDFs are PDFs already; plain text and images aren't notes to print).
 export const EXPORTABLE = new Set([".md", ".markdown", ".docx", ".pptx", ".xlsx", ".csv", ".html", ".htm"]);
@@ -53,7 +54,7 @@ async function renderForPaper(d, prefix, anchors) {
   box.style.cssText = `position:fixed;left:-10000px;top:0;width:${PAGE_WIDTH}px;visibility:hidden`;
   document.body.append(box);
   try {
-    await renderMarkdown(box, d.markdown, { light: true });
+    await (d.task_note ? renderTaskNote(box, d.markdown, d.task_note, { light: true }) : renderMarkdown(box, d.markdown, { light: true }));
     for (const img of $$("img", box)) img.removeAttribute("loading");  // lazy images would never load off screen
     for (const det of $$("details", box)) det.open = true;  // folded callouts and <details> are printed open
     // A heading at the top that repeats the title isn't shown twice (the note's header shows it).
@@ -85,18 +86,24 @@ async function renderForPaper(d, prefix, anchors) {
 const tagsHtml = tags => tags?.length
   ? `<div class="paper-tags">${tags.map(t => `<span class="tag">#${esc(t)}</span>`).join(" ")}</div>` : "";
 
+/** A project's status, target date and progress. */
+function summaryHtml(n) {
+  const text = n.task_note === "project" && projectSummary(n);
+  return text ? `<div class="paper-project">${esc(text)}</div>` : "";
+}
+
 /** The page: one note, or (with `book`) a title page, contents and every note starting on a new page. */
 function pageBody(notes, book) {
   if (!book) {
     const [n] = notes;
-    return `<header class="paper-head"><h1>${esc(n.title)}</h1>${tagsHtml(n.tags)}</header><article class="md">${n.html}</article>`;
+    return `<header class="paper-head"><h1>${esc(n.title)}</h1>${tagsHtml(n.tags)}${summaryHtml(n)}</header><article class="md">${n.html}</article>`;
   }
   const date = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
   const contents = book.toc ? `<nav class="contents"><h2>Contents</h2><ol>${notes.map(n =>
     `<li><a href="#${n.anchor}">${esc(n.title)}</a><span class="where">${esc(n.path)}</span></li>`).join("")}</ol></nav>` : "";
   return `<header class="paper-head cover"><h1>${esc(book.title)}</h1>
 <div class="sub">${notes.length} notes · ${esc(date)}</div></header>${contents}` +
-    notes.map(n => `<section class="note" id="${n.anchor}"><header class="paper-head"><h1>${esc(n.title)}</h1>${tagsHtml(n.tags)}</header>
+    notes.map(n => `<section class="note" id="${n.anchor}"><header class="paper-head"><h1>${esc(n.title)}</h1>${tagsHtml(n.tags)}${summaryHtml(n)}</header>
 <article class="md">${n.html}</article></section>`).join("");
 }
 

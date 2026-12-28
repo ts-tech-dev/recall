@@ -8,13 +8,14 @@ import { openDoc } from "./viewer.js";
 import { setScope } from "./ask.js";
 import { closeEditor, confirmLeaveEditor, openEditor } from "./editor.js";
 import { fillTemplate, listTemplates, templateName } from "./templates.js";
+import { BUILT_IN } from "./tasklist.js";
 
 /**
  * Show the folder picker. `action({folder, name})` runs on OK; if it throws, the error is shown and the
  * dialog stays open. `withName` adds a note name field (filled in with `name`); `file` is the name of a file being moved;
- * `templates` (paths) adds a choice of template, passed to `action` as `template`.
+ * `templates` (paths) adds a choice of template, passed to `action` as `template` ("builtin:<id>" for Recall's own).
  */
-export async function pickPlace({ title, ok, folder = "", withName = false, name = "", file = "", templates = [], action }) {
+export async function pickPlace({ title, ok, folder = "", withName = false, name = "", file = "", templates = null, action }) {
   let folders;
   try { folders = (await api("/api/folders")).folders; } catch (e) { toast(e.message); return; }
   const dlg = $("#place"), f = $("#place-form"), sel = $("#place-folder");
@@ -26,9 +27,11 @@ export async function pickPlace({ title, ok, folder = "", withName = false, name
   f.elements.name.value = name;
   $("#place-newdir-row").hidden = true; $("#place-newdir-btn").hidden = false;
   $("#place-name-row").hidden = !withName;
-  $("#place-template-row").hidden = !templates.length;
+  $("#place-template-row").hidden = !templates;
   $("#place-template").innerHTML = `<option value="">None (empty note)</option>` +
-    templates.map(t => `<option value="${esc(t)}">${esc(templateName(t))}</option>`).join("");
+    BUILT_IN.map(t => `<option value="builtin:${t.id}">${esc(t.name)}</option>`).join("") +
+    (templates?.length ? `<optgroup label="Your templates">${templates.map(t =>
+      `<option value="${esc(t)}">${esc(templateName(t))}</option>`).join("")}</optgroup>` : "");
   $("#place-error").textContent = "";
 
   const target = () => joinPath(sel.value, f.elements.newdir.value.trim());
@@ -66,14 +69,18 @@ export async function newNote(folder) {
     folder: folder ?? (state.currentDoc ? folderOf(state.currentDoc) : last),
     action: async ({ folder, name, template }) => {
       const path = joinPath(folder, withExt(name));
+      const builtIn = BUILT_IN.find(t => template === "builtin:" + t.id);
+      if (builtIn && !/\.(md|markdown)$/i.test(path)) throw new Error(`${builtIn.name} notes are Markdown: use a name ending in .md, or leave out the extension.`);
       const content = template
-        ? fillTemplate((await api("/api/source?path=" + encodeURIComponent(template))).content, { title: name.replace(/\.(md|markdown|txt)$/i, "") })
+        ? fillTemplate(builtIn?.content ?? (await api("/api/source?path=" + encodeURIComponent(template))).content,
+          { title: name.replace(/\.(md|markdown|txt)$/i, "") })
         : undefined;
       const r = await api("/api/note", { method: "POST", headers: H, body: JSON.stringify({ path, content }) });
       try { localStorage.setItem("noteFolder", folder); } catch {}
       closeEditor();
       await loadTree();
-      openEditor(r.path);
+      if (builtIn) openDoc(r.path, "", { force: true });  // tasks are added from the note's own page
+      else openEditor(r.path);
     },
   });
 }

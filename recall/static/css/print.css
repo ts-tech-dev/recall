@@ -29,6 +29,7 @@ body { font: 10.5pt/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetic
 .paper-head { margin-bottom: 18pt; }
 .paper-head h1 { font-size: 22pt; line-height: 1.2; margin: 0 0 6pt; padding-bottom: 6pt; border-bottom: 2px solid var(--accent); }
 .paper-tags { display: flex; flex-wrap: wrap; gap: 4pt; }
+.paper-project { margin-top: 6pt; color: var(--muted); }
 .tag { font-size: 8.5pt; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1pt 7pt; }
 
 /* several notes: a title page with the contents, then each note from a new page */

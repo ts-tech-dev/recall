@@ -224,7 +224,7 @@ the user acts:
 
 | Action | Writes |
 | --- | --- |
-| Save, or tick a checkbox in the preview | The note (atomically, through a temporary `.recall-…` file in the same folder) |
+| Save, or tick a checkbox in the preview; in a to-do list or project, add, change or archive a task | The note (atomically, through a temporary `.recall-…` file in the same folder) |
 | *+ Note*, *Save as note…* (Ask) | A new `.md`. Saving an Ask result also copies images extracted from documents into an `images` folder next to it. |
 | Paste, drop or pick an image | `images/<note>_<n>.<ext>` next to the note |
 | *Move…*, drag in the file list | Moves the file and the images it shows, and rewrites relative links in the note and in every other note that links to it. Can remove an `images` folder the move left empty. |

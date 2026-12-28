@@ -53,4 +53,6 @@ shown with the passage.
 10. ✅ Saving Ask results as notes, tag and date filters, PDF export (one note or a folder), templates, link check,
     renaming with link updates, quick switcher (Ctrl+K).
 11. ✅ Portable version: `portable.txt` next to the app keeps all data beside it; notes folder saved relative (USB sticks).
-12. Next: login for remote access.
+12. ✅ To-do list and project templates: priorities, due dates, finished tasks archived with their date.
+13. Next: a *My tasks* page (overdue, due today and high-priority tasks from every to-do list and project); login for
+    remote access.

@@ -211,3 +211,12 @@ def test_pdf_preview_without_text_and_cached_extraction(ready, notes):
     (notes / "k8s-upgrade.pdf").unlink()
     ready.post("/api/index?wait=true", headers=H)
     assert not idx.extracts._file("k8s-upgrade.pdf").exists()
+
+
+def test_doc_says_when_it_is_a_task_note(ready, notes):
+    (notes / "plan.md").write_text("---\nrecall: project\nstatus: Active\n---\n\n# Plan\n\n## Phase 1\n\n- [ ] a\n")
+    d = ready.get("/api/doc", params={"path": "plan.md"}).json()
+    assert (d["task_note"], d["props"]) == ("project", {"status": "Active"})
+    assert "recall:" not in d["markdown"]
+    d = ready.get("/api/doc", params={"path": "backups.md"}).json()
+    assert (d["task_note"], d["props"]) == (None, {})

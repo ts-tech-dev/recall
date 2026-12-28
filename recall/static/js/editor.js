@@ -5,7 +5,10 @@ import { state } from "./state.js";
 import { editorKey, insertTable, pasteBlock, replaceRange, setText, tableFromClipboard } from "./edtext.js";
 import { enableImageResize } from "./imgresize.js";
 import { renderMarkdown } from "./markdown.js";
-import { setTask } from "./tasks.js";
+import { FRONTMATTER, setTask } from "./tasks.js";
+import { noteType, tickTask } from "./tasklist.js";
+import { renderTaskNote } from "./tasknote.js";
+import { formatDate } from "./templates.js";
 import { openDoc, showView } from "./viewer.js";
 
 export function confirmLeaveEditor() {
@@ -56,7 +59,9 @@ export function schedulePreview() {
 }
 /** A checkbox in the editor preview was clicked: change the text being edited (saved with Save). */
 function toggleTaskInEditor(index, checked, count) {
-  const ta = $("#ed-text"), next = setTask(ta.value, index, checked, count);
+  const ta = $("#ed-text"), type = noteType(ta.value);  // a to-do list or project archives finished tasks
+  const next = type ? tickTask(ta.value, type, index, checked, count, formatDate(new Date(), "YYYY-MM-DD"))
+    : setTask(ta.value, index, checked, count);
   if (next === null) { toast("Couldn't match this checkbox to a line in the text."); return false; }
   setText(ta, next);
   return true;
@@ -73,7 +78,9 @@ export async function renderEditorPreview() {
   try {
     const r = await api("/api/render", { method: "POST", headers: H, body: JSON.stringify({ path, markdown: md }) });
     if (state.editing?.path !== path) return;
-    renderMarkdown($("#ed-preview"), r.markdown, { onTask: toggleTaskInEditor });
+    const type = noteType(md);
+    if (type) renderTaskNote($("#ed-preview"), r.markdown.replace(FRONTMATTER, ""), type, { onTask: toggleTaskInEditor, path });
+    else renderMarkdown($("#ed-preview"), r.markdown, { onTask: toggleTaskInEditor });
     enableImageResize($("#ed-preview"), () => $("#ed-text").value, text => setText($("#ed-text"), text));
   } catch {}
 }

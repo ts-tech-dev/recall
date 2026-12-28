@@ -124,6 +124,19 @@ The data on the stick is as sensitive as the notes, so encrypt the stick (BitLoc
   `{{date}}` (2026-10-21) and `{{time}}` (14:05) filled in. Dates can be formatted as in Obsidian, for example
   `{{date:dddd D MMMM YYYY}}` gives *Wednesday 21 October 2026* (`YYYY YY MMMM MMM MM M DD D dddd ddd HH H mm ss`;
   text in `[brackets]` is kept as it is).
+- **To-do lists and projects**: two templates that come with Recall, in the *Template* list of *+ Note*.
+  - *To-do list* has the sections High, Normal and Low. Add tasks in the box above the note, with a priority and an
+    optional due date (overdue and due today stand out). The **⋯** next to a task changes its priority or due date.
+  - Ticking a task moves it, with the notes and subtasks under it, to the top of the note's folded *Archive*, with the
+    date. Unticking it there puts it back in its section. A ticked subtask stays under its task. Archived tasks still
+    turn up in search and Ask. A task ticked by typing `[x]` stays where it is until you press *Archive … completed*.
+  - *Project* groups tasks by phase (any `##` heading you add), with a status, a target date and progress for the project
+    and each phase. There, the priority is a mark on the task.
+  - It all stays plain Markdown: `- [ ] Send the report (high, due 2027-01-05)`, and in the archive
+    `- [x] Order a battery (done 2026-12-28, from High)`. If you rename a phase, change its name in the archived tasks
+    too: otherwise they only count in the project's total, and unticking one adds the old phase back.
+  - Only notes with `recall: todo` or `recall: project` in their front matter (the lines between `---` at the top) work
+    this way. Add that to an existing note, or to a template of your own, to turn it on; remove it to turn it off.
 - **Link check**: *Check links…* in the Graph view lists the links in your Markdown notes that lead nowhere (a
   `[[note]]` or image that doesn't exist, a relative link to a moved file), with their line. Click one to open the
   editor right on it. It also lists the notes nothing links to. Code and the `templates` folder are left out.
@@ -131,7 +144,8 @@ The data on the stick is as sensitive as the notes, so encrypt the stick (BitLoc
   remembered by the browser.
 - **Checkboxes**: tick a task (`- [ ] item`, or `[ ] item` on its own line) in a note's preview and it is saved to
   the file straight away (with version history, and only if the file hasn't changed on disk since it was shown).
-  In the editor's preview, ticking a box changes the text, which you then save.
+  In the editor's preview, ticking a box changes the text, which you then save. Only in to-do lists and projects
+  (above) does ticking a task also move it.
 - **Smart search (by meaning)**: a local embedding model (`BAAI/bge-base-en-v1.5`, about 210 MB, comes
   with Recall, CPU only) finds passages that mean the same thing even without shared words. For example, "power outage
   protection" finds a note about a UPS battery. Results are merged with keyword ranking, then a local re-ranking
@@ -253,6 +267,7 @@ The fixtures generate a sample notes folder covering every file type, with image
 | `test_access.py` | Access key: made once and private, required everywhere but `/static` and `/healthz`, cookie flow; the page's CSP |
 | `test_desktop.py` | App port setting, moving to another port, shutting down, the API for both |
 | `test_portable.py` | Portable mode: data next to the app, notes folder saved relative and found after a drive-letter change, index kept, drives without permissions |
+| `test_tasklist.py` | To-do lists and projects: `tests/js/tasklist.test.js`, run with Node.js (skipped if it isn't installed) |
 | `test_editing.py` | Save, conflict and force, versions, unsafe paths, new notes, moves and link updates, folders, image uploads, timestamp precision, API flow |
 
 See `PLAN.md` for the design and roadmap.
